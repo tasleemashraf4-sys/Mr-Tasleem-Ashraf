@@ -1,349 +1,65 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tasleem Smart Trading</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')}</script>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<script>if(!window.LightweightCharts){document.write('<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"><\/script>')}</script>
-<style>
-:root{--bg:#0b0e11;--card:#161a1f;--line:#2a313a;--tx:#eaecef;--mut:#848e9c;--acc:#f0b90b;--up:#0ecb81;--dn:#f6465d}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:12px;padding-bottom:40px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-h2,h3{margin:0 0 10px}
-input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:6px;border:1px solid var(--line);background:#222831;color:var(--tx);font-size:16px}
-button{background:var(--acc);color:#000;font-weight:700;border:0;cursor:pointer}
-button:disabled{opacity:.6}
-button.red{background:var(--dn);color:#fff}
-button.green{background:var(--up);color:#000}
-.hidden{display:none}
-.row{display:flex;gap:8px;align-items:center}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-.top .mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.top button{width:auto;margin:0;padding:7px 12px;font-size:14px}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{margin:0;background:#222831;color:var(--mut);border:1px solid var(--line)}
-.tabs button.on{background:var(--acc);color:#000;border-color:var(--acc)}
-#tfs{display:flex;gap:4px;margin:8px 0}
-.tf{flex:1;min-width:0;padding:8px 0;margin:0;background:#222831;color:var(--mut);border:1px solid var(--line);font-size:13px}
-.tf.on{background:var(--acc);color:#000}
-.price{font-size:28px;font-weight:700}
-.up{color:var(--up)}.dn{color:var(--dn)}
-.mut{color:var(--mut);font-size:14px}
-#chart{height:340px;width:100%}
-.link{color:var(--acc);text-align:center;cursor:pointer;margin-top:10px;padding:6px}
-.msg{min-height:20px;font-size:14px;margin:8px 0 0;word-break:break-word}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td{padding:6px 4px;border-bottom:1px solid var(--line)}
-.sub{margin:16px 0 4px;font-size:16px}
-</style>
-</head>
-<body>
-<div class="wrap">
-
-<div id="auth" class="card">
-  <h2 id="atitle">Login</h2>
-  <input type="email" id="email" placeholder="Email" autocomplete="email">
-  <input type="password" id="pass" placeholder="Password" autocomplete="current-password">
-  <button id="abtn">Login</button>
-  <div class="link" id="aswitch">Don’t have an account? Sign up</div>
-  <p id="msg" class="msg"></p>
-</div>
-
-<div id="app" class="hidden">
-  <div class="top">
-    <span class="mut">Signed in: <b id="who" style="color:var(--acc)"></b></span>
-    <button class="red" id="out">Logout</button>
-  </div>
-  <div class="tabs">
-    <button id="t-trade" class="on">Trade</button>
-    <button id="t-wallet">Wallet</button>
-  </div>
-
-  <div id="dbg" class="mut" style="word-break:break-all;margin-bottom:8px"></div>
-  <div id="pg-trade">
-    <div class="card row" style="justify-content:space-between">
-      <span class="mut">Balance</span>
-      <b id="bal2" style="font-size:20px;color:var(--acc)">$0.00</b>
-    </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <select id="sym" style="width:auto;flex:1">
-          <option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option>
-          <option>SOLUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option>
-        </select>
-        <div style="text-align:right"><div class="price" id="px">—</div><div class="mut" id="chg"></div></div>
-      </div>
-      <div id="tfs"></div>
-      <div id="chart"></div>
-      <div class="mut" id="cstat">Loading candles…</div>
-    </div>
-    <div class="card">
-      <h3>Trade <span class="mut" id="tsym"></span></h3>
-      <div class="mut" id="hold">You hold: —</div>
-      <input type="number" id="tamt" placeholder="Amount in USD (min 1)" min="1" inputmode="decimal">
-      <div class="row">
-        <button id="buy" class="green">Buy</button>
-        <button id="sell" class="red">Sell</button>
-      </div>
-      <p id="tmsg" class="msg"></p>
-      <table id="thist"></table>
-    </div>
-  </div>
-
-  <div id="pg-wallet" class="hidden">
-    <div class="card">
-      <div class="mut">Available balance</div>
-      <div class="price" id="bal">$0.00</div>
-      <p id="berr" class="msg"></p>
-      <div class="mut" id="hl"></div>
-    </div>
-    <div class="card">
-      <h3>Deposit (crypto)</h3>
-      <input type="number" id="amt" placeholder="Amount in USD (min 10)" min="10" inputmode="decimal">
-      <button id="dep">Pay with crypto</button>
-      <p id="dmsg" class="msg"></p>
-      <div class="sub">Recent deposits</div>
-      <table id="hist"></table>
-    </div>
-    <div class="card">
-      <h3>Withdraw</h3>
-      <select id="wcur"><option value="USDTTRC20">USDT (TRC20)</option><option value="USDTBSC">USDT (BSC)</option><option value="BTC">BTC</option><option value="ETH">ETH</option><option value="BNB">BNB</option></select>
-      <input type="text" id="waddr" placeholder="Your wallet address" autocomplete="off">
-      <input type="number" id="wamt" placeholder="Amount in USD (min 10)" min="10" inputmode="decimal">
-      <button id="wd">Request withdrawal</button>
-      <p id="wmsg" class="msg"></p>
-      <div class="sub">Recent withdrawals</div>
-      <table id="whist"></table>
-    </div>
-  </div>
-</div>
-</div>
-
-<script>
-const SUPABASE_URL = "https://ztlhytlptzqbirshwwkf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_1QpAvlAW3a-XPolXUigIkw_uQUkFU9E";
-
-const $ = id => document.getElementById(id);
-const TFS = ["1m","5m","15m","1h","4h","1d","1w"];
-const APIS = ["https://api.binance.com","https://data-api.binance.vision"];
-const money = n => "$" + Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-let sb=null, signup=false, chart, series, ws, curTf="1m", pollTimer, base=null, lastPx=0, holds={};
-try{ sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }catch(e){ console.error(e); }
-
-function say(id, text, kind){
-  const el=$(id); el.textContent=text||"";
-  el.style.color = kind===true ? "#0ecb81" : kind===null ? "#848e9c" : "#f6465d";
-}
-function friendly(m){
-  m=(m||"").toLowerCase();
-  if(m.includes("invalid login")) return "Wrong email or password (or this account does not exist yet).";
-  if(m.includes("not confirmed")) return "Email not confirmed. Confirm it from your email, or create the user in Supabase with Auto Confirm.";
-  if(m.includes("rate limit")) return "Too many emails sent. Wait a while, or create the user in Supabase dashboard with Auto Confirm.";
-  if(m.includes("already registered")) return "This email already has an account. Tap Login instead.";
-  if(m.includes("password")) return "Password must be at least 6 characters.";
-  return m;
-}
-async function fnError(error){
-  if(error && error.name==="FunctionsFetchError") return "Server function unreachable. Check that it is deployed and Verify JWT is OFF.";
-  try{ return (await error.context.json()).error || error.message; }catch(e){ return (error&&error.message)||"Request failed."; }
-}
-
-function page(p){
-  $("pg-trade").classList.toggle("hidden", p!=="trade");
-  $("pg-wallet").classList.toggle("hidden", p!=="wallet");
-  $("t-trade").classList.toggle("on", p==="trade");
-  $("t-wallet").classList.toggle("on", p==="wallet");
-  if(p==="trade" && chart) setTimeout(()=>chart.applyOptions({width:$("chart").clientWidth}),50);
-  loadBalance();
-}
-$("t-trade").onclick=()=>page("trade");
-$("t-wallet").onclick=()=>page("wallet");
-
-$("aswitch").onclick = () => {
-  signup = !signup;
-  $("atitle").textContent = signup ? "Create account" : "Login";
-  $("abtn").textContent = signup ? "Sign up" : "Login";
-  $("pass").autocomplete = signup ? "new-password" : "current-password";
-  $("aswitch").textContent = signup ? "Already have an account? Login" : "Don’t have an account? Sign up";
-  say("msg","");
-};
-$("pass").addEventListener("keydown", e => { if(e.key==="Enter") $("abtn").click(); });
-
-$("abtn").onclick = async () => {
-  const email=$("email").value.trim(), password=$("pass").value;
-  if(!sb){ say("msg","Could not load the login library. Check your internet or open in Chrome."); return; }
-  if(!email||!password){ say("msg","Enter email and password."); return; }
-  if(signup && password.length<6){ say("msg","Password must be at least 6 characters."); return; }
-  $("abtn").disabled=true; say("msg", signup?"Creating account…":"Logging in…", null);
-  try{
-    const r = signup ? await sb.auth.signUp({email,password}) : await sb.auth.signInWithPassword({email,password});
-    if(r.error){ say("msg", friendly(r.error.message)); return; }
-    if(signup && !r.data.session){ say("msg","Account created. Check your email (and spam) to confirm, then login.", true); return; }
-    say("msg",""); await boot();
-  }catch(e){ say("msg","Network error: "+(e.message||e)); }
-  finally{ $("abtn").disabled=false; }
-};
-$("out").onclick = async () => { try{ await sb.auth.signOut(); }catch(e){} boot(); };
-
-async function boot(){
-  if(!sb) return;
-  let session=null;
-  try{ const g=await sb.auth.getSession(); session=g.data.session; }catch(e){}
-  $("auth").classList.toggle("hidden", !!session);
-  $("app").classList.toggle("hidden", !session);
-  if(session){
-    $("who").textContent = session.user.email;
-    try{ startChart(); }catch(e){ $("cstat").textContent="Chart could not load: "+e.message; }
-    loadBalance();
-  } else stopFeeds();
-}
-
-function buildTfs(){
-  $("tfs").innerHTML="";
-  TFS.forEach(t=>{
-    const b=document.createElement("button");
-    b.className="tf"+(t===curTf?" on":""); b.textContent=t;
-    b.onclick=()=>{curTf=t;buildTfs();loadCandles()};
-    $("tfs").appendChild(b);
-  });
-}
-function startChart(){
-  if(!chart){
-    chart = LightweightCharts.createChart($("chart"),{
-      layout:{background:{color:"#161a1f"},textColor:"#848e9c"},
-      grid:{vertLines:{color:"#222831"},horzLines:{color:"#222831"}},
-      timeScale:{timeVisible:true,secondsVisible:false,borderColor:"#2a313a"},
-      rightPriceScale:{borderColor:"#2a313a"},
-      width:$("chart").clientWidth||300,height:340
-    });
-    series = chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",borderVisible:false,wickUpColor:"#0ecb81",wickDownColor:"#f6465d"});
-    addEventListener("resize",()=>chart.applyOptions({width:$("chart").clientWidth}));
-    $("sym").onchange=()=>{lastPx=0;showHold();loadCandles()};
-  }
-  buildTfs(); loadCandles();
-}
-function stopFeeds(){ if(ws){ws.onclose=null;ws.close();ws=null} clearTimeout(pollTimer); }
-
-async function getKlines(s){
-  for(const a of APIS){
-    try{
-      const r=await fetch(a+"/api/v3/klines?symbol="+s+"&interval="+curTf+"&limit=500");
-      if(r.ok) return await r.json();
-    }catch(e){}
-  }
-  throw new Error("unreachable");
-}
-async function loadCandles(){
-  stopFeeds();
-  const s=$("sym").value;
-  $("cstat").textContent="Loading candles…";
-  try{
-    const k=await getKlines(s);
-    series.setData(k.map(c=>({time:c[0]/1000,open:+c[1],high:+c[2],low:+c[3],close:+c[4]})));
-    chart.timeScale().fitContent();
-    showPx(+k[k.length-1][4], +k[0][1]);
-    $("cstat").textContent="Live · "+s+" · "+curTf;
-    openWs(s);
-  }catch(e){
-    $("cstat").textContent="Binance unreachable on this network. Retrying…";
-    pollTimer=setTimeout(loadCandles,5000);
-  }
-}
-function openWs(s){
-  ws=new WebSocket("wss://stream.binance.com:9443/ws/"+s.toLowerCase()+"@kline_"+curTf);
-  ws.onmessage=e=>{
-    const k=JSON.parse(e.data).k;
-    series.update({time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c});
-    showPx(+k.c);
-  };
-  ws.onclose=()=>{ if(!$("app").classList.contains("hidden")) setTimeout(()=>openWs(s),3000) };
-}
-function showPx(p,b){
-  if(b) base=b;
-  lastPx=p;
-  $("px").textContent=p.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:6});
-  if(base){const d=(p-base)/base*100;$("chg").textContent=(d>=0?"+":"")+d.toFixed(2)+"% (this view)";$("chg").className="mut "+(d>=0?"up":"dn")}
-  showHold();
-}
-function showHold(){
-  const s=$("sym").value, q=holds[s]||0;
-  $("tsym").textContent=s;
-  $("hold").textContent="You hold: "+q.toFixed(6)+" "+s.replace("USDT","")+(lastPx?" (≈ "+money(q*lastPx)+")":"");
-}
-
-async function loadBalance(){
-  if(!sb) return;
-  let uid=null;
-  try{ const g=await sb.auth.getSession(); uid=g.data.session&&g.data.session.user.id; }catch(e){}
-  if(!uid) return;
-  try{
-    const b=await sb.from("balances").select("usd").eq("user_id",uid).maybeSingle();
-    $("dbg").textContent="uid="+uid+" | err="+(b.error?b.error.message:"none")+" | data="+JSON.stringify(b.data)+" | project="+SUPABASE_URL.split("//")[1].split(".")[0];
-    if(b.error){ say("berr","Balance error: "+b.error.message); }
-    else{ say("berr",""); const v=money(b.data?.usd); $("bal").textContent=v; $("bal2").textContent=v; }
-  }catch(e){ say("berr","Balance error: "+(e.message||e)); }
-  try{
-    const h=await sb.from("deposits").select("created_at,amount_usd,status").order("created_at",{ascending:false}).limit(5);
-    $("hist").innerHTML=(h.data||[]).map(r=>"<tr><td>"+new Date(r.created_at).toLocaleDateString()+"</td><td>"+money(r.amount_usd)+"</td><td>"+r.status+"</td></tr>").join("");
-  }catch(e){}
-  try{
-    const w=await sb.from("withdrawals").select("created_at,amount_usd,currency,status").order("created_at",{ascending:false}).limit(5);
-    $("whist").innerHTML=(w.data||[]).map(r=>"<tr><td>"+new Date(r.created_at).toLocaleDateString()+"</td><td>"+money(r.amount_usd)+"</td><td>"+r.currency+"</td><td>"+r.status+"</td></tr>").join("");
-  }catch(e){}
-  try{
-    const ho=await sb.from("holdings").select("symbol,qty").eq("user_id",uid);
-    holds={}; (ho.data||[]).forEach(r=>{holds[r.symbol]=Number(r.qty)});
-    const list=Object.keys(holds).filter(k=>holds[k]>0).map(k=>k.replace("USDT","")+" "+holds[k].toFixed(6));
-    $("hl").textContent=list.length?"Holdings: "+list.join(" · "):"";
-    showHold();
-  }catch(e){}
-  try{
-    const t=await sb.from("trades").select("created_at,symbol,side,usd").order("created_at",{ascending:false}).limit(5);
-    $("thist").innerHTML=(t.data||[]).map(r=>"<tr><td>"+new Date(r.created_at).toLocaleDateString()+"</td><td class='"+(r.side==="buy"?"up":"dn")+"'>"+r.side+"</td><td>"+r.symbol.replace("USDT","")+"</td><td>"+money(r.usd)+"</td></tr>").join("");
-  }catch(e){}
-}
-setInterval(()=>{ if(sb && !$("app").classList.contains("hidden")) loadBalance(); }, 20000);
-
-async function trade(side){
-  const usd=Math.round(parseFloat($("tamt").value)*100)/100, symbol=$("sym").value;
-  if(!(usd>=1)){ say("tmsg","Minimum trade is $1."); return; }
-  $("buy").disabled=true; $("sell").disabled=true; say("tmsg","Placing order…",null);
-  const {data,error}=await sb.functions.invoke("api",{body:{action:"trade",symbol,side,usd}});
-  $("buy").disabled=false; $("sell").disabled=false;
-  if(error){ say("tmsg", await fnError(error)); return; }
-  if(data?.error){ say("tmsg", data.error); return; }
-  say("tmsg",(side==="buy"?"Bought ":"Sold ")+money(usd)+" of "+symbol.replace("USDT","")+" at "+Number(data.price).toLocaleString(),true);
-  $("tamt").value=""; loadBalance();
-}
-$("buy").onclick=()=>trade("buy");
-$("sell").onclick=()=>trade("sell");
-
-$("dep").onclick = async () => {
-  const amount=parseFloat($("amt").value);
-  if(!(amount>=10)){ say("dmsg","Minimum deposit is $10."); return; }
-  say("dmsg","Creating payment…",null);
-  const {data,error}=await sb.functions.invoke("api",{body:{action:"deposit",amount,return_url:location.href.split("#")[0]}});
-  if(error||!data?.invoice_url){ say("dmsg", error ? await fnError(error) : (data?.error||"Payment gateway error.")); return; }
-  location.href=data.invoice_url;
-};
-$("wd").onclick = async () => {
-  const amount=parseFloat($("wamt").value), address=$("waddr").value.trim(), currency=$("wcur").value;
-  if(!(amount>=10)||address.length<25){ say("wmsg","Enter a valid amount (min $10) and wallet address."); return; }
-  say("wmsg","Sending request…",null);
-  const {data,error}=await sb.functions.invoke("api",{body:{action:"withdraw",amount,address,currency}});
-  if(error){ say("wmsg", await fnError(error)); return; }
-  if(data?.error){ say("wmsg", data.error); return; }
-  say("wmsg","Withdrawal requested. It will be sent after review.",true);
-  $("wamt").value=""; loadBalance();
-};
-
-if(sb) sb.auth.onAuthStateChange(()=>{});
-boot();
-</script>
-</body>
-</html>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Flexi Assistant - Voice + App Commands</title>
+  <style>
+    :root {
+      --bg: #020b14;
+      --panel: #041526;
+      --cyan: #00e5ff;
+      --cyan2: #009ec2;
+      --green: #00ff88;
+      --pink: #ff3366;
+      --amber: #ffbe2e;
+      --text: #e6fbff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #072742 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    .app { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: rgba(4, 21, 38, 0.92);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .top-bar { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--cyan); margin-bottom: 10px; }
+    .status-pill {
+      padding: 7px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; text-align: center;
+      border: 1px solid rgba(0, 255, 136, 0.5); color: var(--green); background: rgba(0, 255, 136, 0.08);
+    }
+    .status-pill.listening { color: #ff7b9c; border-color: rgba(255, 51, 102, 0.7); background: rgba(255, 51, 102, 0.14); }
+    .status-pill.speaking { color: var(--cyan); border-color: rgba(0, 229, 255, 0.7); background: rgba(0, 229, 255, 0.14); }
+    .controls { display: grid; grid-template-columns: 1fr 58px; gap: 10px; margin-top: 10px; }
+    .mic-btn {
+      border: none; border-radius: 14px; padding: 14px; font-size: 1rem; font-weight: 800; cursor: pointer;
+      background: linear-gradient(90deg, #00c6ff, #00e5ff); color: #02101c;
+    }
+    .mic-btn.listening { background: linear-gradient(90deg, #ff2e63, #ff6584); color: #fff; }
+    .icon-btn {
+      border: 1px solid rgba(0, 229, 255, 0.5); border-radius: 14px; background: #072238; color: var(--cyan); font-size: 1.2rem; cursor: pointer;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      border: 1px solid rgba(0, 229, 255, 0.4); background: rgba(0, 229, 255, 0.09); color: var(--cyan);
+      padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; cursor: pointer;
+    }
+    .chat {
+      height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding: 8px; border-radius: 10px; background: #010912; border: 1px solid rgba(0, 229, 255, 0.22);
+    }
+    .msg { padding: 8px 11px; border-radius: 10px; font-size: 0.88rem; line-height: 1.45; max-width: 92%; }
+    .msg.user { align-self: flex-end; background: rgba(0, 158, 194, 0.25); border: 1px solid rgba(0, 229, 255, 0.5); }
+    .msg.ai { align-self: flex-start; background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.35); color: #d6fff0; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row input {
+      flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 229, 255, 0.45);
+      background: #010912;
